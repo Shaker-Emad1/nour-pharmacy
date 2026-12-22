@@ -150,6 +150,26 @@
 
   function reset() { db = buildFromSeed(); save(); }
 
+  // استبدال الحالة القادمة من الـAPI (المصدر الحقيقي: قاعدة البيانات على السيرفر)
+  function hydrate(state) {
+    if (!state || !Array.isArray(state.medicines)) return false;
+    db = {
+      version: 1,
+      source: state.source || 'api',
+      settings: state.settings || db.settings,
+      suppliers: state.suppliers || [],
+      medicines: state.medicines || [],
+      batches: (state.batches || []).map(function (b) {
+        return { id: b.id, medicineId: b.medicineId, batchNo: b.batchNo, expiry: b.expiry, qty: b.qty, cost: b.cost };
+      }),
+      sales: state.sales || [],
+      purchases: state.purchases || [],
+      seq: state.seq || { sale: 1000, purchase: 400 }
+    };
+    save();
+    return true;
+  }
+
   /* ---------- استعلامات المخزون ---------- */
 
   function medicine(id) { return byId(db.medicines, id); }
@@ -406,7 +426,7 @@
   }
 
   window.Store = {
-    load: load, save: save, reset: reset,
+    load: load, save: save, reset: reset, hydrate: hydrate,
     get db() { return db; },
     medicine: medicine, supplier: supplier, supplierName: supplierName,
     batchesOf: batchesOf, stockOf: stockOf, sellableOf: sellableOf, expiredQtyOf: expiredQtyOf,

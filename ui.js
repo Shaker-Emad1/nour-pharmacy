@@ -141,7 +141,14 @@ window.UI = (function () {
 
   function renderPOS(keepSearchFocus) {
     var total = cartTotal();
-    view.innerHTML =
+    var today = S.todaySales(new Date());
+    var strip = '<div class="numstrip">' +
+      '<div><div class="k">مبيعات اليوم</div><div class="v num">' + S.moneyShort(S.sumTotal(today)) + '</div></div>' +
+      '<div><div class="k">فواتير اليوم</div><div class="v num">' + S.int(today.length) + '</div></div>' +
+      '<div><div class="k">أصناف تحتاج طلب</div><div class="v num">' + S.int(S.lowStock(new Date()).length) + '</div></div>' +
+      '</div>';
+
+    view.innerHTML = strip +
       '<div class="pos">' +
         '<section class="card">' +
           '<div class="card-head"><h2>ابحث عن دواء</h2><span class="muted">الاسم أو الباركود</span></div>' +
@@ -153,6 +160,7 @@ window.UI = (function () {
           '</div>' +
         '</section>' +
         '<aside class="card basket">' +
+          '<figure class="pos-photo"><img src="pos-counter.jpg" alt="صيدلي واقف ورا كاونتر الصيدلية"><figcaption>صيدلية النور — الكاشير</figcaption></figure>' +
           '<div class="card-head"><h2>السلة <span class="muted num">(' + S.int(cart.length) + ')</span></h2>' +
             (cart.length ? '<button class="btn btn-ghost btn-sm" type="button" id="cart-clear">إفراغ</button>' : '') +
           '</div>' +
@@ -196,9 +204,9 @@ window.UI = (function () {
       var typed = input.value.trim();
       if (!typed) return;
       var byCode = S.findByBarcode(typed);
-      if (byCode) { addToCart(byCode.id, 1); query = ''; input.value = ''; return; }
+      if (byCode) { query = ''; addToCart(byCode.id, 1); return; }
       var first = S.searchMedicines(typed, 1)[0];
-      if (first) { addToCart(first.id, 1); query = ''; input.value = ''; }
+      if (first) { query = ''; addToCart(first.id, 1); }
       else toast('لا يوجد صنف مطابق', 'err');
     });
 
@@ -245,22 +253,31 @@ window.UI = (function () {
     });
   }
 
-  function checkout() {
+  async function checkout() {
     if (!cart.length) return;
-    var sale;
+    var btn = view.querySelector('#checkout');
+    if (btn) { btn.disabled = true; btn.textContent = 'جارٍ الحفظ…'; }
+    var payload = {
+      items: cart.map(function (l) { return { medicineId: l.medicineId, qty: l.qty }; }),
+      payment: payment,
+      prescription: (rx.doctor || rx.patient) ? { doctor: rx.doctor, patient: rx.patient, note: rx.note } : null
+    };
     try {
-      sale = S.sell(cart.map(function (l) { return { medicineId: l.medicineId, qty: l.qty }; }), payment, rx);
+      var res = await API.sell(payload);
+      S.hydrate(await API.state());
+      cart = [];
+      rx = { doctor: '', patient: '', note: '' };
+      rxOpen = false;
+      query = '';
+      renderPOS(true);
+      var sale = S.db.sales.filter(function (x) { return x.no === res.no; })[0] ||
+        S.db.sales[S.db.sales.length - 1];
+      showReceipt(sale, true);
+      toast('تم البيع وحُفظ على السيرفر — فاتورة رقم ' + S.int(res.no), 'ok');
     } catch (err) {
       toast(err.message || 'تعذّر إتمام البيع', 'err');
-      return;
+      renderPOS(true);
     }
-    cart = [];
-    rx = { doctor: '', patient: '', note: '' };
-    rxOpen = false;
-    query = '';
-    renderPOS(true);
-    showReceipt(sale, true);
-    toast('تم البيع — فاتورة رقم ' + S.int(sale.no), 'ok');
   }
 
   /* ---------- الإيصال ---------- */

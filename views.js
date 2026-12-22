@@ -100,7 +100,19 @@ window.Views = (function () {
         : '<div class="empty">لا توجد روشتات مسجلة اليوم.</div>') +
       '</div></section>';
 
-    root.innerHTML = stats +
+    var hero = '<section class="hero">' +
+      '<img class="hero-img" src="hero.jpg" alt="رفوف أدوية بإضاءة دافئة في صيدلية">' +
+      '<div class="hero-in">' +
+        '<p class="hero-kicker">صيدلية النور · فرع الجيزة</p>' +
+        '<h2 class="hero-title">النهارده في الصيدلية</h2>' +
+        '<div class="hero-nums">' +
+          '<div><span class="hero-n" data-count="' + takings.toFixed(2) + '">0</span><span class="hero-u">جنيه مبيعات</span></div>' +
+          '<div><span class="hero-n" data-count="' + today.length + '">0</span><span class="hero-u">فاتورة</span></div>' +
+          '<div><span class="hero-n" data-count="' + soon.length + '">0</span><span class="hero-u">تشغيلة تنتهي خلال 90 يوم</span></div>' +
+        '</div>' +
+      '</div></section>';
+
+    root.innerHTML = hero + stats +
       '<div class="dash-grid"><div class="dash-col">' + cardTop + cardInvoices + '</div>' +
       '<div class="dash-col">' + cardSoon + cardReorder + cardRx + '</div></div>' +
       '<div class="page-foot"><p class="hint">نسخة تجريبية: الأصناف والأسعار والموردون والمرضى بيانات توضيحية، وكل التغييرات محفوظة في متصفح هذا الجهاز فقط' +
@@ -225,9 +237,9 @@ window.Views = (function () {
       '<button class="btn" type="button" id="f-cancel">إلغاء</button>');
 
     d.el.querySelector('#f-cancel').addEventListener('click', d.close);
-    d.el.querySelector('#f-save').addEventListener('click', function () {
+    d.el.querySelector('#f-save').addEventListener('click', async function () {
       try {
-        S.saveMedicine({
+        var payload = {
           id: med ? med.id : null,
           nameAr: d.el.querySelector('#f-name').value,
           nameEn: d.el.querySelector('#f-en').value,
@@ -239,8 +251,10 @@ window.Views = (function () {
           cost: d.el.querySelector('#f-cost').value,
           price: d.el.querySelector('#f-price').value,
           minQty: d.el.querySelector('#f-min').value
-        });
-        window.UI.toast('تم حفظ الصنف', 'ok');
+        };
+        await API.saveMedicine(payload);
+        S.hydrate(await API.state());
+        window.UI.toast('تم حفظ الصنف على السيرفر', 'ok');
         d.close();
         if (done) done();
       } catch (err) { window.UI.toast(err.message, 'err'); }

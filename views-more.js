@@ -22,7 +22,12 @@
 
     var list = expiryFilter === 0 ? expired : soon.filter(function (b) { return b.daysLeft <= expiryFilter; });
 
-    var html = '<div class="stats">' +
+    var band = '<section class="band">' +
+      '<img src="expiry-hands.jpg" alt="إيد بتاخد كبسولات من علبة دواء">' +
+      '<div class="band-in"><h2><span data-count="' + expired.length + '">0</span> تشغيلة منتهية موقوفة عن البيع</h2>' +
+      '<p>و' + S.int(in90.length) + ' تشغيلة تنتهي خلال 90 يوم بقيمة ' + S.money(valueAtRisk) + '</p></div></section>';
+
+    var html = band + '<div class="stats">' +
       statCard('منتهي — موقوف', S.int(expired.length), 'تشغيلة', S.money(expiredValue)) +
       statCard('خلال 30 يوم', S.int(in30.length), 'تشغيلة', S.money(in30.reduce(function (s, b) { return s + b.value; }, 0))) +
       statCard('خلال 90 يوم', S.int(in90.length), 'تشغيلة', 'قيمة ' + S.money(valueAtRisk)) +
@@ -148,13 +153,18 @@
     });
 
     var saveBtn = root.querySelector('#p-save');
-    if (saveBtn) saveBtn.addEventListener('click', function () {
+    if (saveBtn) saveBtn.addEventListener('click', async function () {
+      saveBtn.disabled = true;
       try {
-        S.receivePurchase(draft.supplierId, draft.lines);
+        await API.purchase({ supplierId: draft.supplierId, lines: draft.lines });
+        S.hydrate(await API.state());
         draft = { supplierId: draft.supplierId, lines: [] };
-        window.UI.toast('تم استلام البضاعة وتحديث المخزون', 'ok');
+        window.UI.toast('تم استلام البضاعة وحفظها على السيرفر', 'ok');
         purchases(root);
-      } catch (err) { window.UI.toast(err.message, 'err'); }
+      } catch (err) {
+        window.UI.toast(err.message, 'err');
+        saveBtn.disabled = false;
+      }
     });
   }
 
