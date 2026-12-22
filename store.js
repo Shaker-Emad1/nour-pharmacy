@@ -150,6 +150,17 @@
 
   function reset() { db = buildFromSeed(); save(); }
 
+  // السيرفر (أوروبا) بيكتب الوقت المحلي بدون offset؛ نضيف +01:00 عشان المتصفح يحوّله لوقت القاهرة صح
+  var SERVER_OFFSET = '+01:00';
+  function withOffset(x) {
+    if (!x || !x.at) return x;
+    var at = String(x.at);
+    if (/[zZ]$|[+-]\d{2}:\d{2}$/.test(at)) return x;
+    var y = Object.assign({}, x);
+    y.at = at + SERVER_OFFSET;
+    return y;
+  }
+
   // استبدال الحالة القادمة من الـAPI (المصدر الحقيقي: قاعدة البيانات على السيرفر)
   function hydrate(state) {
     if (!state || !Array.isArray(state.medicines)) return false;
@@ -162,8 +173,8 @@
       batches: (state.batches || []).map(function (b) {
         return { id: b.id, medicineId: b.medicineId, batchNo: b.batchNo, expiry: b.expiry, qty: b.qty, cost: b.cost };
       }),
-      sales: state.sales || [],
-      purchases: state.purchases || [],
+      sales: (state.sales || []).map(function (x) { return withOffset(x); }),
+      purchases: (state.purchases || []).map(function (x) { return withOffset(x); }),
       seq: state.seq || { sale: 1000, purchase: 400 }
     };
     save();
