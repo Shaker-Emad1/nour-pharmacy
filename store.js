@@ -151,7 +151,7 @@
   function reset() { db = buildFromSeed(); save(); }
 
   // السيرفر (أوروبا) بيكتب الوقت المحلي بدون offset؛ نضيف +01:00 عشان المتصفح يحوّله لوقت القاهرة صح
-  var SERVER_OFFSET = '+01:00';
+  var SERVER_OFFSET = 'Z';   // السيرفر بيخزّن UTC بدون لاحقة، فنضيف Z عشان المتصفح يحوّلها لوقت القاهرة
   function withOffset(x) {
     if (!x || !x.at) return x;
     var at = String(x.at);
